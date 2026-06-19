@@ -1,0 +1,59 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '41 8 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  npm-audit:
+    name: npm audit vulnerability scan
+    runs-on: ubuntu-latest
+
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.15.0'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run npm audit
+        run: pnpm audit --audit-level=high
+
+      - name: Install Snyk CLI
+        if: ${{ env.SNYK_TOKEN != '' }}
+        run: npm install -g snyk@latest
+
+      - name: Run Snyk test
+        if: ${{ env.SNYK_TOKEN != '' }}
+        run: snyk test --severity-threshold=high
+
+      - name: Snyk monitor
+        if: ${{ env.SNYK_TOKEN != '' }}
+        run: snyk monitor
+
+      - name: Skip Snyk without token
+        if: ${{ env.SNYK_TOKEN == '' }}
+        run: echo "SNYK_TOKEN não configurado; scan Snyk ignorado para não bloquear PRs do Dependabot."

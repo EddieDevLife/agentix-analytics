@@ -1,0 +1,445 @@
+PLANO AGENTIX: PLAYGROUND + DATA ENGINEERING STUDIO + MCP
+===========================================================
+
+Resumo
+------
+O agentix-analytics passa a ser o app modular de interacao do ecossistema
+Agentix, separado em duas areas principais:
+
+1. Playground
+   Fabrica generica e customizavel de agentes, workflows, prompts e tools.
+
+2. Data Engineering Studio
+   Produto principal focado em engenharia de dados, usando a linhagem SQL
+   atual como base para analise de contratos, impacto e qualidade.
+
+3. MCP Plug-in Layer
+   Camada de registry e adapters para permitir que agentes referenciem tools
+   externas via MCP de forma controlada.
+
+4. Agentix-Hive
+   Continua sendo a runtime/orquestrador real dos agentes. O Analytics gera o
+   payload e o Hive valida/executa.
+
+5. Databricks Integration Layer
+   Camada de Studio + tools para conectar ai_extract, SQL Warehouse e Unity
+   Catalog ao fluxo de engenharia de dados.
+
+
+Arquitetura Decidida
+--------------------
+- agentix-analytics: app principal de interacao, Studio, Playground e MCP UI.
+- agentix-hive: runtime dos agentes, validacao de payloads e resolucao de tools.
+- agentix-pulse: monitoramento dos runs e eventos.
+- agentix-vault: entregas geradas e publicadas pela fabrica.
+
+
+BLOCO 1 - Fundacao Modular do App
+---------------------------------
+Objetivo:
+Separar a tela unica atual em uma estrutura de produto com rotas, shell e areas
+claras.
+
+Entregas:
+- Criar shell compartilhado com sidebar/topbar.
+- Criar home operacional em /.
+- Criar rota /studio.
+- Criar rota /studio/lineage.
+- Criar rota /playground.
+- Mover a experiencia atual de Data Lineage para /studio/lineage.
+- Manter /api/analyze sem breaking change.
+- Criar tipos centrais:
+  - AgentDefinition
+  - AgentWorkflow
+  - PromptTemplate
+  - ToolDefinition
+  - McpServerConfig
+  - McpToolDefinition
+  - HiveRunRequest
+
+Checklist:
+[x] Shell compartilhado criado.
+[x] Home operacional criada.
+[x] /studio criado.
+[x] /studio/lineage criado.
+[x] /playground criado.
+[x] Data Lineage preservado.
+[x] /api/analyze preservado.
+[x] Tipos centrais criados.
+[x] Build validado.
+
+
+BLOCO 2 - Playground da Fabrica de Agentes
+------------------------------------------
+Objetivo:
+Criar uma area generica para montar squads de agentes sem alterar codigo.
+
+Entregas:
+- Canvas visual com React Flow.
+- Painel de criacao/edicao de agentes.
+- Edicao de nome, papel, objetivo, prompt, dependencias e tools.
+- Editor Monaco para prompts.
+- Persistencia inicial em localStorage.
+- Export/import de workflow em JSON.
+- Preview de validacao estrutural.
+- Preview da ordem de execucao.
+- Preview do payload HiveRunRequest.
+- Associacao de tools internas e MCP tools aos agentes.
+
+Checklist:
+[x] Canvas visual implementado.
+[x] Agentes editaveis implementados.
+[x] Prompt editor com Monaco implementado.
+[x] Persistencia localStorage implementada.
+[x] Export JSON implementado.
+[x] Import JSON implementado.
+[x] Validacao estrutural implementada.
+[x] Ordem de execucao no preview implementada.
+[x] HiveRunRequest gerado no preview.
+[x] Associacao de tools implementada.
+[x] Conectar preview diretamente ao endpoint Hive /api/playground/preview.
+[x] Adicionar exclusao/duplicacao de agentes pela UI.
+[x] Adicionar edicao visual completa de edges/remocao de conexoes.
+
+
+BLOCO 3 - Data Engineering Studio
+---------------------------------
+Objetivo:
+Transformar o produto principal em uma bancada de engenharia de dados, nao
+apenas um analisador SQL.
+
+Entregas:
+- Dashboard do Studio.
+- Modulo Lineage Analyzer.
+- Modulo SQL Contract Health.
+- Modulo Impact Analysis.
+- Modulo Data Quality Checklist.
+- Modulo Pipeline Review.
+- Visao executiva com query, grafo, risco, resumo e recomendacoes.
+- Metadados opcionais em Lineage:
+  - severity
+  - breakRisk
+  - criticalTables
+  - recommendations
+- Compatibilidade com o schema atual de Lineage.
+
+Checklist:
+[x] Dashboard /studio criado.
+[x] Lineage Analyzer criado.
+[x] Contract Health integrado na workbench.
+[x] Impact Analysis integrado na workbench.
+[x] Data Quality Checklist representado na workbench.
+[x] Pipeline Review representado na workbench.
+[x] Metadados opcionais adicionados ao schema.
+[x] Compatibilidade com schema antigo preservada.
+[x] Parser local corrigido para normalizar nomes de coluna.
+[x] Criar paginas dedicadas para Contract Health, Impact e Pipeline Review.
+[x] Persistir historico do Studio por run/produto.
+[x] Comparar linhagem atual contra baseline real.
+
+
+BLOCO 4 - MCP Registry + Adapters
+---------------------------------
+Objetivo:
+Permitir cadastro, descoberta e referencia de MCP tools no Playground, com
+execucao sensivel bloqueada por padrao.
+
+Entregas:
+- Tipo McpServerConfig.
+- Tipo McpToolDefinition.
+- Registry local server-side.
+- Servidores mock iniciais.
+- Adapter preparado para HTTP.
+- API GET /api/mcp/servers.
+- API POST /api/mcp/servers.
+- API GET /api/mcp/tools?serverId=...
+- API POST /api/mcp/invoke.
+- Bloqueio de tools perigosas sem confirmacao explicita.
+- Listagem de MCP tools no Playground.
+
+Checklist:
+[x] Tipos MCP criados.
+[x] Registry server-side criado.
+[x] Mock Data Platform criado.
+[x] Mock Governance Catalog criado.
+[x] Adapter HTTP preparado para descoberta de tools.
+[x] GET /api/mcp/servers implementado.
+[x] POST /api/mcp/servers implementado.
+[x] GET /api/mcp/tools implementado.
+[x] POST /api/mcp/invoke implementado.
+[x] Bloqueio de dangerous tools validado.
+[x] MCP tools aparecem no Playground.
+[x] Persistir registry fora da memoria do processo.
+[x] Adicionar credenciais seguras por servidor MCP via referencia de env var.
+[x] Implementar invocacao HTTP MCP/REST apos confirmacao explicita.
+[x] Implementar client MCP real completo.
+
+
+BLOCO 5 - Ponte com Agentix-Hive
+--------------------------------
+Objetivo:
+Unir a UI modular do Analytics com o orquestrador real dos agentes no Hive.
+
+Contrato:
+HiveRunRequest =
+{
+  workflow: AgentWorkflow,
+  input: string,
+  mode: "preview" | "execute"
+}
+
+Entregas:
+- Criar modelos Python do payload no Hive.
+- Validar workflow recebido.
+- Validar dependencias.
+- Calcular ordem de execucao.
+- Resolver tools internas.
+- Resolver referencias MCP como preview seguro.
+- Registrar used_tools.
+- Salvar output/playground_preview.json.
+- Expor endpoint POST /api/playground/preview.
+- Incluir playground_preview.json no pacote de auditoria.
+
+Checklist:
+[x] Modelos Python criados no Hive.
+[x] Validacao do payload implementada.
+[x] Validacao de dependencias implementada.
+[x] Ordem de execucao implementada.
+[x] Resolucao de tools internas implementada.
+[x] Resolucao de refs MCP implementada.
+[x] Resolucao de refs Databricks como preview seguro implementada.
+[x] Registro de used_tools implementado.
+[x] output/playground_preview.json implementado.
+[x] Endpoint /api/playground/preview criado.
+[x] Delivery inclui playground_preview.json.
+[x] Testes focados criados.
+[x] Integrar botao do Playground para chamar o Hive real.
+[x] Implementar modo execute no Hive.
+[x] Enviar eventos do Playground/Hive para Pulse.
+[x] Exibir tools usadas no Pulse; MAGEN pode consumir o mesmo artifact depois.
+
+
+BLOCO 6 - Databricks Integration Layer
+--------------------------------------
+Objetivo:
+Adicionar Databricks como uma bancada e conjunto de tools de engenharia de
+dados, com foco inicial em ai_extract, SQL Warehouse e Unity Catalog.
+
+Entregas:
+- Tipo DatabricksConnectionConfig.
+- Status server-side da conexao via env vars.
+- Client Databricks para SQL Statement Execution API.
+- Validacao read-only para SQL preview.
+- API GET /api/databricks/status.
+- API POST /api/databricks/sql/preview.
+- API POST /api/databricks/ai-extract/preview.
+- Pagina /studio/databricks.
+- Gerador de SQL ai_extract v2.1.
+- Opcoes de citations e confidence scores.
+- Tools internas no Playground:
+  - databricks_ai_extract_preview
+  - databricks_sql_preview
+
+Checklist:
+[x] Tipos Databricks criados.
+[x] Client Databricks criado.
+[x] Credenciais via DATABRICKS_HOST, DATABRICKS_TOKEN e DATABRICKS_SQL_WAREHOUSE_ID.
+[x] SQL preview bloqueia comandos destrutivos.
+[x] GET /api/databricks/status implementado.
+[x] POST /api/databricks/sql/preview implementado.
+[x] POST /api/databricks/ai-extract/preview implementado.
+[x] /studio/databricks criado.
+[x] Databricks aparece na navegacao do Studio.
+[x] Tools Databricks aparecem no Playground.
+[x] Integrar Unity Catalog browser real.
+[x] Integrar LakeFlow/Jobs real.
+[x] Registrar execucoes Databricks no Pulse.
+
+
+Testes e Validacoes
+-------------------
+Analytics:
+[x] pnpm build passou.
+[x] Rotas /, /studio, /studio/lineage e /playground retornaram 200 OK.
+[x] Rotas /studio/contract-health, /studio/impact, /studio/data-quality e /studio/pipeline-review entram no build.
+[x] /api/mcp/servers validado.
+[x] /api/mcp/tools validado.
+[x] /api/mcp/invoke mock validado.
+[x] Dangerous MCP invoke sem confirmacao bloqueado.
+[x] /api/mcp/invoke HTTP sem confirmacao bloqueado.
+[x] /api/mcp/invoke HTTP com confirmacao validado via servidor local temporario.
+[x] /api/analyze com parser local validado.
+[x] pnpm lint configurado e validado.
+[x] Proxy /api/hive/playground-preview validado contra Hive local em 8788.
+[x] APIs /api/studio/history, /api/studio/baseline e /api/studio/compare validadas.
+[x] /api/databricks/status validado.
+[x] /api/databricks/ai-extract/preview dry-run validado.
+[x] /api/databricks/sql/preview bloqueia SQL destrutivo.
+[x] /studio/databricks validado.
+[ ] Validacao visual em browser in-app pendente por indisponibilidade da ferramenta.
+
+Hive:
+[x] Testes de playground bridge passaram.
+[x] compileall de playground_bridge.py passou.
+[x] compileall de agents.py passou.
+[x] Testes de playground bridge passaram com refs Databricks.
+[x] git diff --check passou.
+[ ] Rodar suite completa do Hive em ambiente com dependencias instaladas.
+
+
+Comandos Uteis
+--------------
+Analytics:
+cd /Users/edersonbarreto/Projects/agentix-analytics
+pnpm dev
+pnpm build
+
+Validar rotas:
+curl -I http://localhost:3000/
+curl -I http://localhost:3000/studio
+curl -I http://localhost:3000/studio/lineage
+curl -I http://localhost:3000/studio/databricks
+curl -I http://localhost:3000/playground
+
+Validar MCP:
+curl http://localhost:3000/api/mcp/servers
+curl "http://localhost:3000/api/mcp/tools?serverId=mock-data-platform"
+curl -X POST http://localhost:3000/api/mcp/invoke \
+  -H "Content-Type: application/json" \
+  -d '{"serverId":"mock-data-platform","toolId":"mcp:mock-data-platform:list_datasets","input":{"domain":"core"},"confirmed":true}'
+
+Validar parser local:
+curl -X POST http://localhost:3000/api/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"sql":"select id from customers","useLocalParser":true}'
+
+Validar Databricks:
+curl http://localhost:3000/api/databricks/status
+curl -X POST http://localhost:3000/api/databricks/ai-extract/preview \
+  -H "Content-Type: application/json" \
+  -d '{"sourceType":"text","text":"Contrato do pipeline orders_gold. Owner: data-platform.","extractionSchema":"{\"owner\":{\"type\":\"string\"},\"pipeline\":{\"type\":\"string\"}}"}'
+
+Hive:
+cd /Users/edersonbarreto/Projects/agentix-hive
+uv run --python 3.11 --with pytest --with pydantic pytest tests/test_playground_bridge.py -q
+
+
+Proximos Passos Recomendados
+----------------------------
+[x] Adicionar eslint como devDependency ou ajustar script lint.
+[x] Adicionar botao "Validar no Hive" no Playground.
+[x] Criar persistencia real para workflows.
+[x] Persistencia real para MCP servers.
+[x] Criar paginas dedicadas do Studio para Contract Health e Impact Analysis.
+[x] Implementar execucao HTTP MCP/REST apos confirmacao explicita.
+[x] Adicionar camada inicial Databricks com ai_extract preview.
+[x] Enviar eventos de preview para Agentix Pulse.
+[x] Enviar eventos de execute para Agentix Pulse.
+[x] Conectar Databricks real ao Hive como tool runtime.
+[x] Implementar cliente MCP real completo (stdio, handshake, lifecycle).
+[x] Implementar modo execute no Hive.
+[x] Registrar execucoes Databricks no Pulse.
+[x] Integrar Unity Catalog browser real.
+[x] Integrar LakeFlow/Jobs real.
+[x] Criar API /api/playground/workflows (CRUD completo).
+[x] Criar API /api/databricks/tool-proxy (9 Databricks tools).
+[x] Criar API /api/pulse/events (registro + stats + dashboard).
+[x] Criar API /api/databricks/jobs (list, get, runs, run-now).
+[x] Criar API /api/databricks/pipelines (list, get, updates, start, stop).
+[x] Criar MCP stdio Server Manager UI (start/stop/status).
+[x] Criar Pulse Events Dashboard no Studio (stats, filtros, timeline).
+[x] Integrar Pulse Events Dashboard no /studio home.
+[x] Build validado sem erros.
+[x] Lint validado sem erros.
+
+Tarefas Concluidas Nesta Sessao (2026-05-21)
+---------------------------------------------
+- Fase 1 - Raio-X COMPLETA:
+  - Data Health Report: UI + 8 tipos de issues com score 0-100
+  - Execution History Importer: UI + API + importacao de jobs/pipelines para Pulse
+  - Interactive Architecture Map: Grafo ReactFlow com 6 tipos de nos
+  - Data Crawler Agent: UI + API + scanner read-only com 7 tipos de findings
+- Data Crawler: deteccao de PII, tabelas sem owner, jobs custosos, pipelines stale
+- Health Score 0-100 com penalizacao por severidade (critical=-20, warning=-8, info=-2)
+- Crawler de Unity Catalog (catalogs, schemas, tables, volumes) + Jobs + Pipelines
+- Componente UI DataCrawlerView integrado no /studio home
+- API POST /api/studio/crawler para trigger do scan
+
+Proxima Fase Sugerida (Fase 2)
+------------------------------
+[x] Cron jobs para Execution History Importer (agendamento automatico)
+[x] Data Crawler como MCP tool exportavel
+[x] Alertas baseados em findings do Crawler + Health Report
+[x] Export de relatorios (PDF, JSON, CSV)
+
+Recomendacoes de Seguranca (GitHub Report 2026-05-21)
+----------------------------------------------------
+[x] Security-scan CI para agentix-pulse (npm audit + Snyk)
+[x] Security-scan CI para agentix-analytics (npm audit + Snyk)
+[x] CI melhorado com concurrency, cache pnpm, actions v5/v6
+[ ] Resolver 23 vulnerabilidades do Dependabot no analytics (2 critical, 7 high)
+[ ] Resolver 2 vulnerabilidades moderate no pulse
+[ ] Hardening de secrets (Vault/AWS Secrets Manager)
+[ ] Validacao de entrada para SQL parser e Monaco editor
+[ ] Sentry/APM para observabilidade
+[ ] agentix-release: estrategia de monorepo (Lerna/Nx ou submodulos)
+
+Contagem Final de Rotas API
+---------------------------
+Total: 27 rotas API (+5 na Fase 2)
+- /api/analyze
+- /api/databricks/ai-extract/preview
+- /api/databricks/sql/preview
+- /api/databricks/status
+- /api/databricks/unity-catalog/catalogs
+- /api/databricks/unity-catalog/schemas
+- /api/databricks/unity-catalog/tables
+- /api/databricks/unity-catalog/volumes
+- /api/databricks/jobs
+- /api/databricks/pipelines
+- /api/databricks/tool-proxy
+- /api/hive/execute
+- /api/hive/playground-preview
+- /api/lineage-history
+- /api/mcp/invoke
+- /api/mcp/servers
+- /api/mcp/tools
+- /api/playground/workflows
+- /api/pulse/events
+- /api/studio/baseline
+- /api/studio/compare
+- /api/studio/history
+
+Proxima Fase Sugerida (Fase 1 - Raio-X)
+---------------------------------------
+[x] Data Health Report modulos no Studio
+[x] Execution History Importer (cron Databricks -> Pulse)
+[x] Interactive Architecture Map (grafo Pulse 2D/3D)
+[x] Data Crawler Agent via MCP read-only
+
+Fase 1 - Conclusoes
+-------------------
+- Data Health Report: 8 tipos de issues (PII, no_owner, failing_job, etc.)
+  - Score 0-100 com cores dinamicas
+  - Filtros por severidade e categorias
+  - Recomendacoes acionaveis por issue
+- Architecture Map: Grafo interativo ReactFlow
+  - Hierarquia catalogs -> schemas -> tables/volumes
+  - Jobs e Pipelines como nos separados
+  - Conexoes automaticas entre jobs e tables
+  - 6 tipos de nos com cores distintas
+  - Painel lateral com metadata e conexoes
+  - Status visual: healthy/warning/error/info
+- Execution History Importer: Importacao de historico de execucoes Databricks
+  - Scan de jobs e pipelines
+  - Conversao para PulseEvent (runToPulsePayload, pipelineToPulsePayload)
+  - Registro automatico no Pulse com metadata completa
+  - Tratamento de erros por job/pipeline
+  - Contadores: totalJobsScanned, totalRunsImported, totalPipelinesScanned
+- Data Crawler Agent: Scanner read-only do ecossistema Databricks
+  - 7 tipos de findings: exposed_pii, orphaned_table, undocumented_asset, cost_inefficient_job, stale_pipeline, external_without_location, no_owner_critical
+  - Detecao de PII por keywords (email, phone, CPF, CNPJ, password, etc.)
+  - Score de saude 0-100 com penalizacao por severidade
+  - Crawler de Unity Catalog (catalogs, schemas, tables, volumes)
+  - Crawler de Jobs e Pipelines
+  - Recomendacoes acionaveis por finding

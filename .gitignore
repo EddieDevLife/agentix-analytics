@@ -1,0 +1,13 @@
+# Sandbox internal files
+.trash/
+.vercel/
+.agentix/
+
+# Environment variables
+.env*.local
+
+# Common ignores
+node_modules
+.next/
+tsconfig.tsbuildinfo
+.DS_Store

@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(docs.databricks.com)",
+      "Bash(pnpm *)"
+    ]
+  },
+  "$version": 4
+}
