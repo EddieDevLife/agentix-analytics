@@ -18,7 +18,7 @@ jobs:
     name: Lint & Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install pnpm
         uses: pnpm/action-setup@v2
@@ -39,7 +39,7 @@ jobs:
         run: pnpm typecheck
 
       - name: Checkout Agentix contract catalog
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: EddieDevLife/agentix-release
           path: agentix-release
